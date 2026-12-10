@@ -1,8 +1,8 @@
 # Calendar release
 
-**Prepared update · 10 December 2026:** Editorial, Field Notes, and Playbill add three distinct designs alongside the existing three color moods. All six work in creation, editing, sharing, and PNG export. Apply additive migration `0005_calendar_layouts.sql` after a private production backup. The project-scoped token in ignored local production settings authorizes manual deployment; global Wrangler authentication is unchanged.
+**Prepared update · 10 December 2026:** an All day switch in slot creation/editing hides clock fields and persists a real all-day flag through sharing, moving, and PNG export. All-day events sort first in automatic time order and do not cause timed overlap warnings. Apply additive migration `0006_all_day_events.sql` after a private production backup. Manual deployment uses ignored project production settings.
 
-**Previous release · 10 December 2026:** [PR #24](https://github.com/chadismoving/mobile-view-share-calendar/pull/24), commit `01aa6575beafadb832a05f5eb70492e359f85fe8`, deployed Worker `02da0650-0292-412f-81b1-2db9ff22cd15` at 100% traffic after [main CI](https://github.com/chadismoving/mobile-view-share-calendar/actions/runs/48503461655). Production migrations through `0004_calendar_themes.sql` are applied. The embedded map is hidden pending billing setup. The initial-release record below is historical.
+**Previous release · 10 December 2026:** [PR #25](https://github.com/chadismoving/mobile-view-share-calendar/pull/25), commit `147471b2019b65e0fa7c60047ffafca1be1410b3`, deployed six calendar designs as Worker `321ae869-caf2-4ddf-a972-55ec53b5f1a6` at 100% traffic after [main CI](https://github.com/chadismoving/mobile-view-share-calendar/actions/runs/48507807925). Migrations through `0005_calendar_layouts.sql` are applied. The embedded map remains hidden pending billing setup. The initial-release record below is historical.
 
 | Purpose              | Hostname                              | Current access                                 |
 | -------------------- | ------------------------------------- | ---------------------------------------------- |

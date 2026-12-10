@@ -7,6 +7,8 @@ import {
   contentSchema,
   moveSlot,
   overlaps,
+  byTime,
+  timeRange,
   slotSchema,
   slotIconDefinition,
   type CalendarContent,
@@ -17,6 +19,7 @@ import { hashToken } from "../worker/auth";
 
 const slot = (title: string, startTime = "15:00", endTime = "17:00"): Slot => ({
   id: crypto.randomUUID(),
+  allDay: false,
   title,
   startTime,
   endTime,
@@ -204,6 +207,129 @@ describe("calendar lifecycle and durable ordering", () => {
     expect(moved.days[0].slots).toEqual([a]);
     expect(moved.days[1].slots).toEqual([b]);
     expect(overlaps(a, [a, b])).toBe(true);
+  });
+});
+
+describe("all-day events", () => {
+  it("defaults old events to timed, labels all-day events, sorts them first and ignores their clock bounds for overlap warnings", () => {
+    const morning = slot("Breakfast", "08:00", "09:00");
+    const afternoon = slot("Coffee");
+    const holiday = slotSchema.parse({
+      ...slot("Holiday"),
+      allDay: true,
+      startTime: undefined,
+      endTime: undefined,
+    });
+    const birthday = slotSchema.parse({ ...slot("Birthday"), allDay: true });
+    expect(slotSchema.parse({ ...morning, allDay: undefined }).allDay).toBe(
+      false,
+    );
+    expect(timeRange(holiday)).toBe("All day");
+    expect(timeRange(morning)).toBe("8:00 AM – 9:00 AM");
+    expect([afternoon, holiday, morning, birthday].sort(byTime)).toEqual([
+      holiday,
+      birthday,
+      morning,
+      afternoon,
+    ]);
+    expect(overlaps(holiday, [holiday, morning, birthday])).toBe(false);
+    expect(overlaps(morning, [holiday, morning, birthday])).toBe(false);
+    expect(
+      overlaps(morning, [morning, slot("Meeting", "08:30", "09:30")]),
+    ).toBe(true);
+    expect(
+      slotSchema.safeParse({ ...morning, allDay: false, endTime: "07:00" })
+        .success,
+    ).toBe(false);
+    expect(slotSchema.safeParse({ ...morning, allDay: "true" }).success).toBe(
+      false,
+    );
+  });
+
+  it("persists, shares and moves an event with no supplied times, then converts it back to timed without stale saves overwriting it", async () => {
+    const { editToken, calendar } = await create();
+    const event = {
+      ...slot("Holiday"),
+      allDay: true,
+      startTime: undefined,
+      endTime: undefined,
+    };
+    const content = { ...calendar, days: [] };
+    const snapshot = {
+      title: content.title,
+      description: content.description,
+      bannerId: content.bannerId,
+      theme: content.theme,
+      days: [
+        {
+          id: crypto.randomUUID(),
+          date: "2026-12-12",
+          manualOrder: false,
+          slots: [event],
+        },
+        {
+          id: crypto.randomUUID(),
+          date: "2026-12-13",
+          manualOrder: false,
+          slots: [],
+        },
+      ],
+    };
+    const path = `/api/edit/${editToken}`;
+    expect(
+      (await req(path, "PUT", { content: snapshot, revision: 1 })).status,
+    ).toBe(200);
+    const reopened = (await (await req(path)).json()) as {
+      calendar: EditorCalendar;
+    };
+    expect(reopened.calendar.days[0].slots[0]).toMatchObject({
+      allDay: true,
+      startTime: "00:00",
+      endTime: "23:59",
+    });
+    expect(
+      await env.DB.prepare("SELECT all_day FROM time_slots WHERE id = ?")
+        .bind(event.id)
+        .first(),
+    ).toEqual({ all_day: 1 });
+    const shared = (await (
+      await req(`/api/share/${calendar.shareToken}`)
+    ).json()) as { calendar: EditorCalendar };
+    expect(shared.calendar.days[0].slots[0].allDay).toBe(true);
+    const moved = moveSlot(
+      { ...snapshot, days: reopened.calendar.days },
+      event.id,
+      snapshot.days[1].id,
+      0,
+    );
+    expect(moved.days[1].slots[0].allDay).toBe(true);
+    const timed = {
+      ...moved,
+      days: moved.days.map((day) => ({
+        ...day,
+        slots: day.slots.map((item) => ({
+          ...item,
+          allDay: false,
+          startTime: "10:00",
+          endTime: "11:00",
+        })),
+      })),
+    };
+    expect(
+      (await req(path, "PUT", { content: timed, revision: 2 })).status,
+    ).toBe(200);
+    expect(
+      (await req(path, "PUT", { content: snapshot, revision: 2 })).status,
+    ).toBe(409);
+    const final = (await (
+      await req(`/api/share/${calendar.shareToken}`)
+    ).json()) as { calendar: EditorCalendar };
+    expect(final.calendar.days[0].slots).toHaveLength(0);
+    expect(final.calendar.days[1].slots[0]).toMatchObject({
+      allDay: false,
+      startTime: "10:00",
+      endTime: "11:00",
+    });
   });
 });
 

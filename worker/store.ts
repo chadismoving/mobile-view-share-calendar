@@ -31,6 +31,7 @@ type SlotRow = {
   day_id: string;
   start_time: string;
   end_time: string;
+  all_day: number;
   title: string;
   description: string;
   location: string;
@@ -77,6 +78,7 @@ export async function getCalendar(
         id: slot.id,
         startTime: slot.start_time,
         endTime: slot.end_time,
+        allDay: Boolean(slot.all_day),
         title: slot.title,
         description: slot.description,
         location: slot.location,
@@ -187,9 +189,9 @@ export async function saveCalendar(
       .bind(days, id, nonce),
     db
       .prepare(
-        `INSERT INTO time_slots (id, day_id, start_time, end_time, title, description, location, url, color, icon, sort_order, created_at, updated_at)
+        `INSERT INTO time_slots (id, day_id, start_time, end_time, all_day, title, description, location, url, color, icon, sort_order, created_at, updated_at)
       SELECT json_extract(s.value, '$.id'), json_extract(d.value, '$.id'), json_extract(s.value, '$.startTime'), json_extract(s.value, '$.endTime'),
-      json_extract(s.value, '$.title'), json_extract(s.value, '$.description'), json_extract(s.value, '$.location'), json_extract(s.value, '$.url'),
+      COALESCE(json_extract(s.value, '$.allDay'), 0), json_extract(s.value, '$.title'), json_extract(s.value, '$.description'), json_extract(s.value, '$.location'), json_extract(s.value, '$.url'),
       json_extract(s.value, '$.color'), COALESCE(json_extract(s.value, '$.icon'), ''), CAST(s.key AS INTEGER), ?, ?
       FROM json_each(?) d, json_each(d.value, '$.slots') s, calendars c WHERE c.id = ? AND c.mutation_id = ?`,
       )

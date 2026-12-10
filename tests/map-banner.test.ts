@@ -149,6 +149,7 @@ describe("calendar locations and optional Google Maps setup", () => {
     const owner = await create();
     const slot = (title: string, location: string): Slot => ({
       id: crypto.randomUUID(),
+      allDay: false,
       title,
       location,
       description: "",

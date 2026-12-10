@@ -176,6 +176,7 @@ function CalendarView({
       dayId,
       slot: {
         id: crypto.randomUUID(),
+        allDay: false,
         startTime: "15:00",
         endTime: "17:00",
         title: "",

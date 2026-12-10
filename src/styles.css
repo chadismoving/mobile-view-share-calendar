@@ -2635,3 +2635,47 @@ button:active:not(:disabled) {
     min-height: 270px;
   }
 }
+
+.all-day-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--theme-border);
+  color: var(--theme-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.all-day-toggle input {
+  appearance: none;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 26px;
+  border: 1px solid var(--theme-field-border);
+  border-radius: 20px;
+  background: var(--theme-soft);
+  padding: 3px;
+  cursor: pointer;
+}
+.all-day-toggle input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--theme-muted);
+}
+.all-day-toggle input:checked {
+  border-color: var(--theme-accent);
+  background: var(--theme-accent);
+}
+.all-day-toggle input:checked::before {
+  transform: translateX(15px);
+  background: var(--theme-paper);
+}
+.all-day-toggle input:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}

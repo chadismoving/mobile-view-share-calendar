@@ -93,9 +93,10 @@ const date = z
 const time = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a valid time.");
-export const slotSchema = z
+const slotFields = z
   .object({
     id: z.string().uuid(),
+    allDay: z.boolean().default(false),
     startTime: time,
     endTime: time,
     title: z.string().trim().min(1, "Give this slot a title.").max(120),
@@ -127,10 +128,22 @@ export const slotSchema = z
       .default(""),
   })
   .strict()
-  .refine((slot) => slot.endTime > slot.startTime, {
+  .refine((slot) => slot.allDay || slot.endTime > slot.startTime, {
     message: "End time must be after start time (on the same day).",
     path: ["endTime"],
   });
+// All-day events need no clock values. Canonical bounds preserve the existing
+// database constraint and keep older Workers able to read the stored slot.
+export const slotSchema = z.preprocess((value) => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "allDay" in value &&
+    value.allDay === true
+  )
+    return { ...value, startTime: "00:00", endTime: "23:59" };
+  return value;
+}, slotFields);
 export const daySchema = z
   .object({
     id: z.string().uuid(),
@@ -205,7 +218,11 @@ export const contentOf = ({
   days,
 });
 export const byTime = (a: Slot, b: Slot) =>
-  a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime);
+  Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) ||
+  (a.allDay && b.allDay
+    ? 0
+    : a.startTime.localeCompare(b.startTime) ||
+      a.endTime.localeCompare(b.endTime));
 export function moveSlot(
   content: CalendarContent,
   slotId: string,
@@ -230,8 +247,10 @@ export function moveSlot(
   };
 }
 export const overlaps = (slot: Slot, slots: Slot[]) =>
+  !slot.allDay &&
   slots.some(
     (other) =>
+      !other.allDay &&
       other.id !== slot.id &&
       slot.startTime < other.endTime &&
       slot.endTime > other.startTime,
@@ -241,7 +260,9 @@ export function formatTime(time: string): string {
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
 }
 export const timeRange = (slot: Slot) =>
-  `${formatTime(slot.startTime)} – ${formatTime(slot.endTime)}`;
+  slot.allDay
+    ? "All day"
+    : `${formatTime(slot.startTime)} – ${formatTime(slot.endTime)}`;
 export const dateObject = (value: string) => new Date(`${value}T12:00:00`);
 export const formatDate = (
   value: string,
