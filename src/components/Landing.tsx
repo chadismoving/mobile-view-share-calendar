@@ -9,6 +9,7 @@ import type { CalendarTheme } from "../../shared/themes";
 const previewSlots: Slot[] = [
   {
     id: "preview-1",
+    allDay: false,
     title: "Slow morning, good coffee",
     startTime: "09:00",
     endTime: "10:00",
@@ -20,6 +21,7 @@ const previewSlots: Slot[] = [
   },
   {
     id: "preview-2",
+    allDay: false,
     title: "A little art & wandering",
     startTime: "11:00",
     endTime: "13:00",
@@ -31,6 +33,7 @@ const previewSlots: Slot[] = [
   },
   {
     id: "preview-3",
+    allDay: false,
     title: "Something sweet",
     startTime: "15:00",
     endTime: "17:00",

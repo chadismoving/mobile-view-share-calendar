@@ -44,7 +44,9 @@ export function SlotSheet({
   onDelete: () => void;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(slot);
+  const [draft, setDraft] = useState(() =>
+    slot.allDay ? { ...slot, startTime: "15:00", endTime: "17:00" } : slot,
+  );
   const [target, setTarget] = useState(dayId);
   const [error, setError] = useState("");
   const [iconsOpen, setIconsOpen] = useState(false);
@@ -91,8 +93,8 @@ export function SlotSheet({
           const form = new FormData(event.currentTarget);
           const parsed = slotSchema.safeParse({
             ...draft,
-            startTime: form.get("startTime"),
-            endTime: form.get("endTime"),
+            startTime: draft.allDay ? "00:00" : form.get("startTime"),
+            endTime: draft.allDay ? "23:59" : form.get("endTime"),
           });
           if (!parsed.success) {
             setError(parsed.error.issues[0].message);
@@ -159,30 +161,46 @@ export function SlotSheet({
             </div>
           )}
         </fieldset>
-        <div className="form-row">
-          <label className="field">
-            Start time
-            <input
-              required
-              type="time"
-              name="startTime"
-              value={draft.startTime}
-              onChange={(event) => field("startTime", event.target.value)}
-              onInput={(event) => field("startTime", event.currentTarget.value)}
-            />
-          </label>
-          <label className="field">
-            End time
-            <input
-              required
-              type="time"
-              name="endTime"
-              value={draft.endTime}
-              onChange={(event) => field("endTime", event.target.value)}
-              onInput={(event) => field("endTime", event.currentTarget.value)}
-            />
-          </label>
-        </div>
+        <label className="all-day-toggle">
+          <span>All day</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={Boolean(draft.allDay)}
+            onChange={(event) => {
+              field("allDay", event.target.checked);
+              setError("");
+            }}
+          />
+        </label>
+        {!draft.allDay && (
+          <div className="form-row">
+            <label className="field">
+              Start time
+              <input
+                required
+                type="time"
+                name="startTime"
+                value={draft.startTime}
+                onChange={(event) => field("startTime", event.target.value)}
+                onInput={(event) =>
+                  field("startTime", event.currentTarget.value)
+                }
+              />
+            </label>
+            <label className="field">
+              End time
+              <input
+                required
+                type="time"
+                name="endTime"
+                value={draft.endTime}
+                onChange={(event) => field("endTime", event.target.value)}
+                onInput={(event) => field("endTime", event.currentTarget.value)}
+              />
+            </label>
+          </div>
+        )}
         <label className="field">
           A few details <span className="optional">optional</span>
           <textarea

@@ -45,6 +45,12 @@ The interface, activity cards, map place labels, and PNG body text use **Noto Sa
 
 PNG export waits for fonts before measuring layout and embeds the subsets needed by each page. Font downloads are reused within a multi-image export, so saved images preserve the Chinese typography without embedding both complete CJK families. The original SIL Open Font Licenses are distributed in `public/assets/fonts/`.
 
+## All-day events
+
+Turn on **All day** when adding or editing a time slot to create an event without start/end time fields. Cards, shared details, and PNG exports display **All day** in every theme. Turn it off to choose times again. The automatic time sort places all-day events first, preserving their relative order; manual drag ordering remains available. All-day events do not cause time-overlap warnings.
+
+Apply additive migration `0006_all_day_events.sql` after a private production backup. Existing events remain timed. The API accepts `allDay: true` without clock values and stores compatible clock bounds internally; timed events still require valid start/end times.
+
 ## Calendar themes
 
 Choose from six looks in the create form. **Color moods** retains Daylight (cream and sage), Rose Garden (ivory and blush), and Coastal (mist and ocean). **Design styles** adds Editorial (serif masthead, fine rules, separate time column), Field Notes (bound ruled paper and taped notes), and Playbill (bold sans type, outlined cards, desktop program grid). Each option has a miniature visual preview, and the example calendar updates immediately. In the editor, click the current theme's palette button to change it; the choice previews immediately and autosaves with the calendar. Shared calendars and PNG exports use the saved theme. Existing calendars and older draft payloads default to Daylight.
@@ -124,7 +130,7 @@ npx wrangler d1 export DB --remote --config .wrangler.production.json --output /
 npx wrangler d1 migrations list DB --remote --config .wrangler.production.json
 ```
 
-Review SQL for destructive changes, test against a separate staging D1, and apply with `npm run db:production`. CD deliberately **does not apply migrations**: it queries `d1_migrations`, compares it to the versioned migration files, and fails if any are pending. Before deployment, the operator must apply all migrations, including `0001_initial.sql` through `0005_calendar_layouts.sql`. Later migrations should be additive and backward-compatible so the currently deployed Worker stays operational while migrations run.
+Review SQL for destructive changes, test against a separate staging D1, and apply with `npm run db:production`. CD deliberately **does not apply migrations**: it queries `d1_migrations`, compares it to the versioned migration files, and fails if any are pending. Before deployment, the operator must apply all migrations, including `0001_initial.sql` through `0006_all_day_events.sql`. Later migrations should be additive and backward-compatible so the currently deployed Worker stays operational while migrations run.
 
 Rollback application code with `npx wrangler rollback --config .wrangler.production.json` after confirming the target version is compatible with the database. Schema changes are not automatically reversed by a code rollback. For data recovery, use [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) or a verified secure export, coordinating writes and the application version before restoration. A database restore can also restore old share links, so rotate affected links afterwards. Keep production data and backups out of Git and Actions artifacts.
 
@@ -132,7 +138,7 @@ Rollback application code with `npx wrangler rollback --config .wrangler.product
 
 The public repository is [chadismoving/mobile-view-share-calendar](https://github.com/chadismoving/mobile-view-share-calendar), confirmed and created on 5 November 2026. No license has been selected or added.
 
-Production D1 `mobile-share-calendar` has been provisioned in APAC with schema migrations through `0004_calendar_themes.sql` applied at the previous release. This update requires `0005_calendar_layouts.sql`. Its ID is stored in GitHub repository variables and the ignored local `.env.production`; no local test schedules were imported. For an existing database, inspect the migrations before applying additional changes. `npm run db:production` generates a D1-only config and does not require Access values or deploy a Worker.
+Production D1 `mobile-share-calendar` has been provisioned in APAC with schema migrations through `0005_calendar_layouts.sql` applied at the previous release. This update requires `0006_all_day_events.sql`. Its ID is stored in GitHub repository variables and the ignored local `.env.production`; no local test schedules were imported. For an existing database, inspect the migrations before applying additional changes. `npm run db:production` generates a D1-only config and does not require Access values or deploy a Worker.
 
 The first production Worker was deployed locally on 5 November 2026 from verified main commit `28c2cb5`; see [SHIP.md](SHIP.md) for its version and validation limits. Automatic GitHub deployment remains disabled by `PRODUCTION_DEPLOY_ENABLED=false` because a scoped `CLOUDFLARE_API_TOKEN` has not been configured. CI and secret scanning still run. After that production Environment secret is configured, set the variable to `true` and either push to `main` or manually run the CI workflow on `main`.
 
