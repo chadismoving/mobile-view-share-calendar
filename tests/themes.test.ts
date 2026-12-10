@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import worker from "../worker";
 import { contentOf, type EditorCalendar } from "../shared/calendar";
-import { calendarThemeIds } from "../shared/themes";
+import { calendarTheme, calendarThemeIds } from "../shared/themes";
 
 const request = (path: string, method = "GET", body?: unknown) =>
   worker.fetch(
@@ -21,14 +21,14 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM calendars").run();
 });
 
-it("persists all three themes, shares edits, defaults legacy input and rejects invalid themes", async () => {
+it("persists all six themes, keeps layout/palette storage compatible, shares edits and rejects invalid values", async () => {
   const legacy = await request("/api/calendars", "POST", {
     title: "Existing style",
   });
   expect(
     ((await legacy.json()) as { calendar: EditorCalendar }).calendar.theme,
   ).toBe("daylight");
-  for (const theme of calendarThemeIds) {
+  for (const [index, theme] of calendarThemeIds.entries()) {
     const created = await request("/api/calendars", "POST", {
       title: "Themed calendar",
       theme,
@@ -39,6 +39,15 @@ it("persists all three themes, shares edits, defaults legacy input and rejects i
       editToken: string;
     };
     expect(calendar.theme).toBe(theme);
+    const stored = await env.DB.prepare(
+      "SELECT theme, layout FROM calendars WHERE id = ?",
+    )
+      .bind(calendar.id)
+      .first<{ theme: string; layout: string }>();
+    expect(stored).toEqual({
+      theme: calendarTheme(theme).palette,
+      layout: calendarTheme(theme).layout,
+    });
     const publicPath = `/api/share/${calendar.shareToken}`;
     expect(
       (
@@ -49,7 +58,7 @@ it("persists all three themes, shares edits, defaults legacy input and rejects i
     ).toBe(theme);
     const content = {
       ...contentOf(calendar),
-      theme: theme === "rose" ? "coastal" : "rose",
+      theme: calendarThemeIds[(index + 1) % calendarThemeIds.length],
     };
     const path = `/api/edit/${editToken}`;
     expect((await request(path, "PUT", { content, revision: 1 })).status).toBe(

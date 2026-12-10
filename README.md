@@ -47,9 +47,9 @@ PNG export waits for fonts before measuring layout and embeds the subsets needed
 
 ## Calendar themes
 
-Choose **Daylight** (cream and sage), **Rose Garden** (ivory and blush), or **Coastal** (mist and ocean) in the create form. Each option has a miniature visual preview, and the example calendar updates immediately. In the editor, click the current theme's palette button to change it; the choice previews immediately and autosaves with the calendar. Shared calendars and PNG exports use the saved theme. Existing calendars and older draft payloads default to Daylight.
+Choose from six looks in the create form. **Color moods** retains Daylight (cream and sage), Rose Garden (ivory and blush), and Coastal (mist and ocean). **Design styles** adds Editorial (serif masthead, fine rules, separate time column), Field Notes (bound ruled paper and taped notes), and Playbill (bold sans type, outlined cards, desktop program grid). Each option has a miniature visual preview, and the example calendar updates immediately. In the editor, click the current theme's palette button to change it; the choice previews immediately and autosaves with the calendar. Shared calendars and PNG exports use the saved theme. Existing calendars and older draft payloads default to Daylight.
 
-Apply additive migration `0004_calendar_themes.sql` before deploying this version. Back up production D1 first. It adds a validated theme column without changing dates, slots, or uploaded banners. Theme IDs are validated in create/update APIs and included in the public read-only projection.
+Apply additive migrations `0004_calendar_themes.sql` and `0005_calendar_layouts.sql` before deploying this version. Back up production D1 first. The layout column defaults existing calendars to classic and preserves dates, slots, and uploaded banners. The original palette column keeps its existing constraint; new designs store a compatible fallback palette plus their layout, so older Worker versions can still read them. Theme IDs are validated in create/update APIs and included in the public read-only projection.
 
 ## Banners and Google Maps
 
@@ -124,7 +124,7 @@ npx wrangler d1 export DB --remote --config .wrangler.production.json --output /
 npx wrangler d1 migrations list DB --remote --config .wrangler.production.json
 ```
 
-Review SQL for destructive changes, test against a separate staging D1, and apply with `npm run db:production`. CD deliberately **does not apply migrations**: it queries `d1_migrations`, compares it to the versioned migration files, and fails if any are pending. Before deployment, the operator must apply all migrations, including `0001_initial.sql` and `0002_slot_icons.sql`, and `0003_calendar_banners.sql`. Later migrations should be additive and backward-compatible so the currently deployed Worker stays operational while migrations run.
+Review SQL for destructive changes, test against a separate staging D1, and apply with `npm run db:production`. CD deliberately **does not apply migrations**: it queries `d1_migrations`, compares it to the versioned migration files, and fails if any are pending. Before deployment, the operator must apply all migrations, including `0001_initial.sql` through `0005_calendar_layouts.sql`. Later migrations should be additive and backward-compatible so the currently deployed Worker stays operational while migrations run.
 
 Rollback application code with `npx wrangler rollback --config .wrangler.production.json` after confirming the target version is compatible with the database. Schema changes are not automatically reversed by a code rollback. For data recovery, use [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) or a verified secure export, coordinating writes and the application version before restoration. A database restore can also restore old share links, so rotate affected links afterwards. Keep production data and backups out of Git and Actions artifacts.
 
@@ -132,7 +132,7 @@ Rollback application code with `npx wrangler rollback --config .wrangler.product
 
 The public repository is [chadismoving/mobile-view-share-calendar](https://github.com/chadismoving/mobile-view-share-calendar), confirmed and created on 5 November 2026. No license has been selected or added.
 
-Production D1 `mobile-share-calendar` has been provisioned in APAC with all three schema migrations applied. Its ID is stored in GitHub repository variables and the ignored local `.env.production`; no local test schedules were imported. For an existing database, inspect the migrations before applying additional changes. `npm run db:production` generates a D1-only config and does not require Access values or deploy a Worker.
+Production D1 `mobile-share-calendar` has been provisioned in APAC with schema migrations through `0004_calendar_themes.sql` applied at the previous release. This update requires `0005_calendar_layouts.sql`. Its ID is stored in GitHub repository variables and the ignored local `.env.production`; no local test schedules were imported. For an existing database, inspect the migrations before applying additional changes. `npm run db:production` generates a D1-only config and does not require Access values or deploy a Worker.
 
 The first production Worker was deployed locally on 5 November 2026 from verified main commit `28c2cb5`; see [SHIP.md](SHIP.md) for its version and validation limits. Automatic GitHub deployment remains disabled by `PRODUCTION_DEPLOY_ENABLED=false` because a scoped `CLOUDFLARE_API_TOKEN` has not been configured. CI and secret scanning still run. After that production Environment secret is configured, set the variable to `true` and either push to `main` or manually run the CI workflow on `main`.
 

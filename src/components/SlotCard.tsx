@@ -17,7 +17,16 @@ export function SlotContent({
   return (
     <>
       <div className="slot-topline">
-        <span className="slot-time">{timeRange(slot)}</span>
+        <span className="slot-time">
+          {timeRange(slot)
+            .split(" – ")
+            .map((time, index) => (
+              <span className="slot-time-part" key={index}>
+                {index > 0 && " – "}
+                {time}
+              </span>
+            ))}
+        </span>
         {overlap && (
           <span className="overlap-mark" title="Overlaps another time slot">
             <AlertCircle size={13} />
