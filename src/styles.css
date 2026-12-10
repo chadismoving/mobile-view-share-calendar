@@ -2210,7 +2210,7 @@ button:active:not(:disabled) {
 
 /* Cover image and places layout, using the existing warm/pastel palette. */
 .calendar-page {
-  max-width: 1040px;
+  max-width: 760px;
   padding-bottom: 32px;
 }
 .calendar-banner-area {
@@ -2302,7 +2302,7 @@ button:active:not(:disabled) {
 }
 .calendar-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 334px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }

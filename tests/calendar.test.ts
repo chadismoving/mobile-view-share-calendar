@@ -81,6 +81,7 @@ describe("calendar lifecycle and durable ordering", () => {
       title: "A lovely weekend",
       description: "Made for friends",
       bannerId: null,
+      theme: "daylight" as const,
       days: [
         {
           id: crypto.randomUUID(),
@@ -180,6 +181,7 @@ describe("calendar lifecycle and durable ordering", () => {
       title: "Plan",
       description: "",
       bannerId: null,
+      theme: "daylight" as const,
       days: [
         {
           id: crypto.randomUUID(),
@@ -213,6 +215,7 @@ describe("server validation", () => {
       title: "Plan",
       description: "",
       bannerId: null,
+      theme: "daylight" as const,
       days: [
         {
           id: crypto.randomUUID(),

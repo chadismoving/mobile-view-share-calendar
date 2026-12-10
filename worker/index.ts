@@ -160,7 +160,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (url.pathname === "/api/calendars" && request.method === "POST") {
       await limited(request, env.CREATE_LIMITER);
       const input = createSchema.parse(await readJson(request));
-      const result = await createCalendar(env, input.title, input.description);
+      const result = await createCalendar(
+        env,
+        input.title,
+        input.description,
+        input.theme,
+      );
       result.calendar.shareOrigin = share;
       return json(result, 201);
     }
