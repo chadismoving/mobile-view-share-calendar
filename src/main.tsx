@@ -5,6 +5,7 @@ import "@fontsource-variable/noto-sans-tc/wght.css";
 import "@fontsource-variable/noto-serif-tc/wght.css";
 import "./styles.css";
 import "./themes.css";
+import "./designs.css";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

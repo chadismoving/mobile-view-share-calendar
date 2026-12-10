@@ -6,7 +6,12 @@ import type {
   Slot,
 } from "../shared/calendar";
 import type { Env } from "./env";
-import type { CalendarTheme } from "../shared/themes";
+import {
+  calendarTheme,
+  type CalendarTheme,
+  type CalendarLayout,
+  type ColorTheme,
+} from "../shared/themes";
 import { hashToken, newToken } from "./auth";
 
 type CalendarRow = {
@@ -14,7 +19,8 @@ type CalendarRow = {
   title: string;
   description: string;
   banner_id: string | null;
-  theme: CalendarTheme;
+  theme: ColorTheme;
+  layout: CalendarLayout;
   revision: number;
   updated_at: string;
   share_token: string;
@@ -44,7 +50,7 @@ export async function getCalendar(
   const result = await db.batch([
     db
       .prepare(
-        `SELECT id, title, description, banner_id, theme, revision, updated_at, share_token FROM calendars WHERE ${column} = ?`,
+        `SELECT id, title, description, banner_id, theme, layout, revision, updated_at, share_token FROM calendars WHERE ${column} = ?`,
       )
       .bind(key),
     db
@@ -84,7 +90,7 @@ export async function getCalendar(
     title: row.title,
     description: row.description,
     bannerId: row.banner_id,
-    theme: row.theme,
+    theme: row.layout === "classic" ? row.theme : row.layout,
     revision: row.revision,
     updatedAt: row.updated_at,
     days,
@@ -107,14 +113,16 @@ export async function createCalendar(
   const shareToken = newToken();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
+  const appearance = calendarTheme(theme);
   await env.DB.prepare(
-    "INSERT INTO calendars (id, title, description, theme, edit_token_hash, share_token, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO calendars (id, title, description, theme, layout, edit_token_hash, share_token, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   )
     .bind(
       id,
       title,
       description,
-      theme,
+      appearance.palette,
+      appearance.layout,
       await hashToken(editToken),
       shareToken,
       now,
@@ -148,16 +156,18 @@ export async function saveCalendar(
   const nonce = crypto.randomUUID();
   const now = new Date().toISOString();
   const days = JSON.stringify(content.days);
+  const appearance = calendarTheme(content.theme);
   const results = await db.batch([
     db
       .prepare(
-        "UPDATE calendars SET title = ?, description = ?, banner_id = ?, theme = ?, revision = revision + 1, mutation_id = ?, updated_at = ? WHERE id = ? AND revision = ?",
+        "UPDATE calendars SET title = ?, description = ?, banner_id = ?, theme = ?, layout = ?, revision = revision + 1, mutation_id = ?, updated_at = ? WHERE id = ? AND revision = ?",
       )
       .bind(
         content.title,
         content.description,
         content.bannerId,
-        content.theme,
+        appearance.palette,
+        appearance.layout,
         nonce,
         now,
         id,

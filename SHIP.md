@@ -1,6 +1,8 @@
-# Calendar release · 5 November 2026
+# Calendar release
 
-**Prepared update · 10 December 2026:** three selectable calendar themes (Daylight, Rose Garden, Coastal), matching share/PNG styling, and temporary removal of the embedded map UI. Apply `0004_calendar_themes.sql` after a private production backup before deploying this source. The production account authorization must be restored first; the local Wrangler login currently targets a different account. The deployment record below describes the earlier initial release.
+**Prepared update · 10 December 2026:** Editorial, Field Notes, and Playbill add three distinct designs alongside the existing three color moods. All six work in creation, editing, sharing, and PNG export. Apply additive migration `0005_calendar_layouts.sql` after a private production backup. The project-scoped token in ignored local production settings authorizes manual deployment; global Wrangler authentication is unchanged.
+
+**Previous release · 10 December 2026:** [PR #24](https://github.com/chadismoving/mobile-view-share-calendar/pull/24), commit `01aa6575beafadb832a05f5eb70492e359f85fe8`, deployed Worker `02da0650-0292-412f-81b1-2db9ff22cd15` at 100% traffic after [main CI](https://github.com/chadismoving/mobile-view-share-calendar/actions/runs/48503461655). Production migrations through `0004_calendar_themes.sql` are applied. The embedded map is hidden pending billing setup. The initial-release record below is historical.
 
 | Purpose              | Hostname                              | Current access                                 |
 | -------------------- | ------------------------------------- | ---------------------------------------------- |
@@ -9,7 +11,7 @@
 
 The owner explicitly chose to retain Access on both hosts and defer live tests on the share host. Shared links currently require an allowed Access identity. The share hostname still cannot edit calendars. The bare share root serves no editor.
 
-## Deployed
+## Initial release · 5 November 2026
 
 - Source: merged [PR #6](https://github.com/chadismoving/mobile-view-share-calendar/pull/6), main commit `28c2cb5b32e5cdf7ace1d5b65d70646dee936ba7`.
 - Worker: `mobile-share-calendar`, version `c00d1bfa-7bb8-46ba-b572-b71ac5103ce4`, deployed at 02:06 UTC on 5 November 2026 at 100% traffic.
@@ -34,4 +36,4 @@ To enable automatic releases, configure that scoped token, then set `PRODUCTION_
 
 For schema changes, export a private D1 backup and apply reviewed migrations before deploying compatible code. For a manual release, use the validated ignored production configuration with `npm run deploy`. Local `.dev.vars` is for development; production settings must be supplied separately. Never commit keys, backups, generated configuration, or local databases.
 
-The current source is the first Worker version, so there is no earlier application version to roll back to. Future compatible application rollbacks can use `npx wrangler rollback --config .wrangler.production.json`; schema recovery is separate. See README for D1 Time Travel and backup recovery.
+Compatible application rollbacks can use `npx wrangler rollback --config .wrangler.production.json`; schema recovery is separate. See README for D1 Time Travel and backup recovery.
