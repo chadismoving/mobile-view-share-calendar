@@ -45,15 +45,21 @@ The interface, activity cards, map place labels, and PNG body text use **Noto Sa
 
 PNG export waits for fonts before measuring layout and embeds the subsets needed by each page. Font downloads are reused within a multi-image export, so saved images preserve the Chinese typography without embedding both complete CJK families. The original SIL Open Font Licenses are distributed in `public/assets/fonts/`.
 
+## Calendar themes
+
+Choose **Daylight** (cream and sage), **Rose Garden** (ivory and blush), or **Coastal** (mist and ocean) in the create form. Each option has a miniature visual preview, and the example calendar updates immediately. In the editor, click the current theme's palette button to change it; the choice previews immediately and autosaves with the calendar. Shared calendars and PNG exports use the saved theme. Existing calendars and older draft payloads default to Daylight.
+
+Apply additive migration `0004_calendar_themes.sql` before deploying this version. Back up production D1 first. It adds a validated theme column without changing dates, slots, or uploaded banners. Theme IDs are validated in create/update APIs and included in the public read-only projection.
+
 ## Banners and Google Maps
 
 Upload a JPG, PNG, or WebP cover from the editor's **Add banner** action. The crop preview supports vertical positioning for taller photos. Images are re-encoded to a 1600 × 600 JPEG, with a 750 KB upload cap; input files are limited to 15 MB and 40 megapixels. Cropping strips the original image metadata. Change/remove actions are editor-only. The same banner appears on the public view and in each exported PNG.
 
 Apply migration `0003_calendar_banners.sql` before deploying this version. It adds an optional banner reference and a separate image table; existing calendars remain intact. Images stay private until the banner selection is autosaved. Public image access requires the current share link and currently selected banner, so removing a banner or replacing a share link revokes those public image URLs. Earlier uploads remain in D1 as private image versions; account for image storage when planning retention/cleanup. No R2 bucket or separate image service is required.
 
-The desktop layout shows the timeline beside **Map & places**. On phones, switch between **Schedule** and **Map**. Every non-empty location is listed; repeated addresses share one numbered pin while retaining all associated stops. Use complete addresses when adding slots. The Google SDK loads only after **Load Google Map** is clicked. Address lookup results stay in the current view's memory and are never stored in D1 or localStorage. Unresolved locations stay in the list with a direct Google Maps link.
+The embedded Google Map is temporarily removed from both editor and shared views at the owner's request while billing is configured. The calendar uses a single schedule column, with no mobile Map tab, map loading button, or address-lookup errors. Locations remain in slots and exports; slot details and the editor's location field offer an **Open in Google Maps** link, which does not use the Maps Platform key. The embedded map component and its setup/error-handling code remain in source for a future release, but are not imported or loaded by the current UI.
 
-To enable the map:
+For a future release that restores the embedded map:
 
 1. In your Google Cloud project, enable **Maps JavaScript API** and **Geocoding API**, with billing configured for that project.
 2. Create a browser key restricted to those APIs and these website referrers as appropriate:

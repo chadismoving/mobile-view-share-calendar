@@ -32,7 +32,7 @@ function ExportLayout({
   bannerSrc?: string;
 }) {
   return (
-    <div className="export-page">
+    <div className="export-page" data-theme={content.theme ?? "daylight"}>
       <header className="export-header">
         {bannerSrc && (
           <img
@@ -227,7 +227,7 @@ export async function exportImages(
         width: 390,
         height: node.offsetHeight,
         pixelRatio: 2,
-        backgroundColor: "#f8f5ef",
+        backgroundColor: getComputedStyle(node).backgroundColor,
         cacheBust: false,
         fontEmbedCSS: await embedFonts(node),
       });

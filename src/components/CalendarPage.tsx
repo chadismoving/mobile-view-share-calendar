@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import {
   CalendarDays,
   CheckCheck,
@@ -6,8 +6,7 @@ import {
   Image,
   LoaderCircle,
   LockKeyhole,
-  List,
-  Map as MapIcon,
+  Palette,
   Plus,
   Share2,
   WifiOff,
@@ -30,9 +29,9 @@ import { ShareSheet } from "./ShareSheet";
 import { ExportSheet } from "./ExportSheet";
 import { useCalendar } from "../lib/use-calendar";
 import { CalendarBanner } from "./CalendarBanner";
-const CalendarMap = lazy(() =>
-  import("./CalendarMap").then((module) => ({ default: module.CalendarMap })),
-);
+import { ThemePicker } from "./ThemePicker";
+import { useCalendarTheme } from "../lib/use-calendar-theme";
+import { calendarThemes } from "../../shared/themes";
 
 type Model = ReturnType<typeof useCalendar>;
 function DateSheet({
@@ -117,7 +116,9 @@ function CalendarView({
   bannerBase: string;
   editToken?: string;
 }) {
-  const [modal, setModal] = useState<"date" | "share" | "export" | null>(null);
+  const [modal, setModal] = useState<
+    "date" | "share" | "export" | "theme" | null
+  >(null);
   const [selected, setSelected] = useState<{
     slot: Slot;
     dayId: string;
@@ -125,7 +126,7 @@ function CalendarView({
   const [actionError, setActionError] = useState("");
   const [preparingShare, setPreparingShare] = useState(false);
   const [recoveryDismissed, setRecoveryDismissed] = useState(false);
-  const [mobileView, setMobileView] = useState<"schedule" | "map">("schedule");
+  useCalendarTheme(content.theme);
   const bannerSrc = content.bannerId
     ? `${bannerBase}/${content.bannerId}`
     : undefined;
@@ -250,6 +251,16 @@ function CalendarView({
           <div className="toolbar-buttons">
             {!readOnly && (
               <button
+                className="button secondary theme-button"
+                onClick={() => setModal("theme")}
+              >
+                <Palette size={17} />
+                {calendarThemes.find((theme) => theme.id === content.theme)
+                  ?.name ?? "Daylight"}
+              </button>
+            )}
+            {!readOnly && (
+              <button
                 className="button primary"
                 onClick={() => void openShare()}
                 disabled={preparingShare}
@@ -360,53 +371,8 @@ function CalendarView({
           </div>
         </div>
       )}
-      <div
-        className="calendar-view-tabs"
-        role="tablist"
-        aria-label="Calendar view"
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
-            return;
-          event.preventDefault();
-          const next =
-            event.key === "Home"
-              ? "schedule"
-              : event.key === "End"
-                ? "map"
-                : mobileView === "schedule"
-                  ? "map"
-                  : "schedule";
-          setMobileView(next);
-          document.getElementById(`${next}-tab`)?.focus();
-        }}
-      >
-        <button
-          role="tab"
-          tabIndex={mobileView === "schedule" ? 0 : -1}
-          aria-selected={mobileView === "schedule"}
-          aria-controls="schedule-view"
-          id="schedule-tab"
-          onClick={() => setMobileView("schedule")}
-        >
-          <List size={16} /> Schedule
-        </button>
-        <button
-          role="tab"
-          tabIndex={mobileView === "map" ? 0 : -1}
-          aria-selected={mobileView === "map"}
-          aria-controls="map-view"
-          id="map-tab"
-          onClick={() => setMobileView("map")}
-        >
-          <MapIcon size={16} /> Map
-        </button>
-      </div>
-      <div className={`calendar-layout mobile-view-${mobileView}`}>
-        <div
-          className="schedule-column"
-          id="schedule-view"
-          aria-labelledby="schedule-tab"
-        >
+      <div className="calendar-layout">
+        <div className="schedule-column" id="schedule-view">
           {content.days.length === 0 ? (
             <div className="calendar-empty">
               <div className="empty-illustration">
@@ -468,18 +434,27 @@ function CalendarView({
             </div>
           )}
         </div>
-        <aside className="map-column" id="map-view" aria-labelledby="map-tab">
-          <Suspense
-            fallback={
-              <p className="map-loading" role="status">
-                Preparing your places…
-              </p>
-            }
-          >
-            <CalendarMap content={content} readOnly={readOnly} />
-          </Suspense>
-        </aside>
       </div>
+      {modal === "theme" && model && (
+        <Sheet
+          title="Make it your own"
+          subtitle="Choose a look for these days."
+          onClose={() => setModal(null)}
+        >
+          <ThemePicker
+            value={content.theme ?? "daylight"}
+            onChange={(theme) =>
+              model.change((current) => ({ ...current, theme }))
+            }
+          />
+          <button
+            className="button primary full-width"
+            onClick={() => setModal(null)}
+          >
+            Done
+          </button>
+        </Sheet>
+      )}
       {modal === "date" && (
         <DateSheet
           content={content}

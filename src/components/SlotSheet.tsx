@@ -23,6 +23,7 @@ import {
 import { Sheet } from "./Sheet";
 import { SlotContent } from "./SlotCard";
 import { SlotIcon } from "./SlotIcon";
+import { googleMapsLink } from "../../shared/locations";
 
 export function SlotSheet({
   slot,
@@ -62,6 +63,16 @@ export function SlotSheet({
       >
         <div className={`detail-card color-${slot.color}`}>
           <SlotContent slot={slot} full />
+          {slot.location && (
+            <a
+              className="location-map-link"
+              href={googleMapsLink(slot.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MapPin size={14} /> Open in Google Maps
+            </a>
+          )}
         </div>
         <button className="button primary full-width" onClick={onClose}>
           Done
@@ -194,9 +205,17 @@ export function SlotSheet({
             placeholder="Place name and street address"
           />
         </label>
-        <p className="location-hint">
-          Use a full address so this stop can be pinned on your calendar’s map.
-        </p>
+        <p className="location-hint">Add a place name or street address.</p>
+        {draft.location.trim() && (
+          <a
+            className="location-map-link"
+            href={googleMapsLink(draft.location)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MapPin size={14} /> Open in Google Maps
+          </a>
+        )}
         <label className="field">
           Link <span className="optional">optional</span>
           <input

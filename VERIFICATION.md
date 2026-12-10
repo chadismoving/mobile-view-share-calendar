@@ -78,3 +78,11 @@ Typecheck, lint, and the production frontend build passed. A disposable local ca
 At the owner's request, reproduced the reported pin failure on the live shared calendar in their authenticated Safari session. Both Google GeocodeService responses returned `REQUEST_DENIED` with an explicit instruction to enable billing on the Google Cloud project. The base map loaded. No calendar data or billing settings were changed.
 
 Corrected the UI's catch-all address warning: genuine zero results, billing/permission/quota/network failures, and marker-rendering failures are now distinct. Project-wide denial/limit failures stop subsequent lookup batches; successfully pinned locations remain selectable after partial failures. A focused regression test covers the observed billing denial and other failure classes. Live marker placement remains blocked by Google billing until the owner enables it.
+
+## Three calendar themes and map removal · 10 December 2026
+
+Added Daylight, Rose Garden, and Coastal selections in creation and editing, immediate previews, autosaved theme IDs, shared-view styling, and matching PNG exports. Migration `0004_calendar_themes.sql` was applied locally; existing rows default to Daylight. Removed the embedded map and mobile view tabs from the UI while retaining location text, external Google Maps links, and the dormant integration source.
+
+Typecheck, lint, the production frontend build, and all ten focused tests passed. The new theme test covers all three create values, editor/public persistence, edits, stale-save rejection, invalid values, and legacy defaults. Browser verification covered creation with Rose Garden, editing to Coastal and back, refresh persistence, shared styling, and a visually inspected Coastal PNG with Traditional Chinese fonts. Editor toolbar and picker fit at 320 and 375 CSS px after wrapping the new theme button; the shared schedule also fits at 320 px. The shared page contains no embedded map, mobile map tabs, or Google Maps SDK script.
+
+Production rollout requires a private D1 backup and the additive theme migration before Worker deployment. The current local Wrangler identity is a different Cloudflare account from the configured production target and lacks Worker/D1 scopes; no production schema or deployed Worker was changed during this implementation.

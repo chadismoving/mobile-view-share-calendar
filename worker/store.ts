@@ -6,6 +6,7 @@ import type {
   Slot,
 } from "../shared/calendar";
 import type { Env } from "./env";
+import type { CalendarTheme } from "../shared/themes";
 import { hashToken, newToken } from "./auth";
 
 type CalendarRow = {
@@ -13,6 +14,7 @@ type CalendarRow = {
   title: string;
   description: string;
   banner_id: string | null;
+  theme: CalendarTheme;
   revision: number;
   updated_at: string;
   share_token: string;
@@ -42,7 +44,7 @@ export async function getCalendar(
   const result = await db.batch([
     db
       .prepare(
-        `SELECT id, title, description, banner_id, revision, updated_at, share_token FROM calendars WHERE ${column} = ?`,
+        `SELECT id, title, description, banner_id, theme, revision, updated_at, share_token FROM calendars WHERE ${column} = ?`,
       )
       .bind(key),
     db
@@ -82,6 +84,7 @@ export async function getCalendar(
     title: row.title,
     description: row.description,
     bannerId: row.banner_id,
+    theme: row.theme,
     revision: row.revision,
     updatedAt: row.updated_at,
     days,
@@ -90,26 +93,28 @@ export async function getCalendar(
   };
 }
 export function publicCalendar(calendar: EditorCalendar): Calendar {
-  const { id, title, description, bannerId, revision, updatedAt, days } =
+  const { id, title, description, bannerId, theme, revision, updatedAt, days } =
     calendar;
-  return { id, title, description, bannerId, revision, updatedAt, days };
+  return { id, title, description, bannerId, theme, revision, updatedAt, days };
 }
 export async function createCalendar(
   env: Env,
   title: string,
   description: string,
+  theme: CalendarTheme = "daylight",
 ) {
   const editToken = newToken();
   const shareToken = newToken();
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.prepare(
-    "INSERT INTO calendars (id, title, description, edit_token_hash, share_token, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO calendars (id, title, description, theme, edit_token_hash, share_token, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   )
     .bind(
       id,
       title,
       description,
+      theme,
       await hashToken(editToken),
       shareToken,
       now,
@@ -124,6 +129,7 @@ export async function createCalendar(
       description,
       days: [],
       bannerId: null,
+      theme,
       revision: 1,
       updatedAt: now,
       shareToken,
@@ -145,12 +151,13 @@ export async function saveCalendar(
   const results = await db.batch([
     db
       .prepare(
-        "UPDATE calendars SET title = ?, description = ?, banner_id = ?, revision = revision + 1, mutation_id = ?, updated_at = ? WHERE id = ? AND revision = ?",
+        "UPDATE calendars SET title = ?, description = ?, banner_id = ?, theme = ?, revision = revision + 1, mutation_id = ?, updated_at = ? WHERE id = ? AND revision = ?",
       )
       .bind(
         content.title,
         content.description,
         content.bannerId,
+        content.theme,
         nonce,
         now,
         id,

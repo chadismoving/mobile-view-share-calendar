@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calendarThemeIds } from "./themes";
 
 export const colors = [
   "sage",
@@ -143,6 +144,7 @@ export const contentSchema = z
     title: z.string().trim().min(1, "Give your calendar a title.").max(120),
     description: z.string().trim().max(1000),
     bannerId: z.string().uuid().nullable().default(null),
+    theme: z.enum(calendarThemeIds).default("daylight"),
     days: z.array(daySchema).max(60),
   })
   .strict()
@@ -174,6 +176,7 @@ export const createSchema = z
   .object({
     title: z.string().trim().min(1).max(120),
     description: z.string().trim().max(1000).default(""),
+    theme: z.enum(calendarThemeIds).default("daylight"),
   })
   .strict();
 export type Slot = z.infer<typeof slotSchema>;
@@ -192,11 +195,13 @@ export const contentOf = ({
   title,
   description,
   bannerId,
+  theme,
   days,
 }: CalendarContent): CalendarContent => ({
   title,
   description,
   bannerId: bannerId ?? null,
+  theme: theme ?? "daylight",
   days,
 });
 export const byTime = (a: Slot, b: Slot) =>

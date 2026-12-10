@@ -1,5 +1,7 @@
 # Calendar release · 5 November 2026
 
+**Prepared update · 10 December 2026:** three selectable calendar themes (Daylight, Rose Garden, Coastal), matching share/PNG styling, and temporary removal of the embedded map UI. Apply `0004_calendar_themes.sql` after a private production backup before deploying this source. The production account authorization must be restored first; the local Wrangler login currently targets a different account. The deployment record below describes the earlier initial release.
+
 | Purpose              | Hostname                              | Current access                                 |
 | -------------------- | ------------------------------------- | ---------------------------------------------- |
 | Shared calendars     | `https://cl.d.htd.ink/s/{shareToken}` | Read-only; Cloudflare Access required by owner |

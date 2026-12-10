@@ -3,6 +3,9 @@ import { ArrowRight, LoaderCircle, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import type { EditorCalendar, Slot } from "../../shared/calendar";
 import { SlotContent } from "./SlotCard";
+import { ThemePicker } from "./ThemePicker";
+import { useCalendarTheme } from "../lib/use-calendar-theme";
+import type { CalendarTheme } from "../../shared/themes";
 const previewSlots: Slot[] = [
   {
     id: "preview-1",
@@ -45,6 +48,8 @@ export function Landing({
 }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [theme, setTheme] = useState<CalendarTheme>("daylight");
+  useCalendarTheme(theme);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -60,7 +65,10 @@ export function Landing({
             setError("");
             void api<{ editToken: string; calendar: EditorCalendar }>(
               "/api/calendars",
-              { method: "POST", body: JSON.stringify({ title, description }) },
+              {
+                method: "POST",
+                body: JSON.stringify({ title, description, theme }),
+              },
             )
               .then((result) => onCreate(result.editToken, result.calendar))
               .catch((caught) =>
@@ -96,6 +104,7 @@ export function Landing({
               onChange={(event) => setDescription(event.target.value)}
             />
           </label>
+          <ThemePicker value={theme} onChange={setTheme} />
           {error && (
             <p className="form-error" role="alert">
               {error}
